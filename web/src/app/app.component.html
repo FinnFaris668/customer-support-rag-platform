@@ -1,0 +1,50 @@
+<div class="shell">
+  <header>
+    <div>
+      <p class="brand">SupportRag</p>
+      <h1>Customer support desk</h1>
+      <p class="lede">Workday-linked tickets, Azure AI answers, and test-mode escalation payments.</p>
+    </div>
+    <p class="status" [attr.data-on]="apiOnline()">{{ apiOnline() === true ? 'API connected' : apiOnline() === false ? 'API offline' : 'Checking…' }}</p>
+  </header>
+
+  @if (error()) { <div class="alert">{{ error() }}</div> }
+
+  <main class="grid">
+    <section class="panel">
+      <h2>New ticket</h2>
+      <label>Subject <input [(ngModel)]="subject" /></label>
+      <label>Requester email <input [(ngModel)]="email" /></label>
+      <button class="btn" (click)="start()" [disabled]="busy()">Open ticket</button>
+
+      <h3>Workday directory</h3>
+      <ul class="workers">
+        @for (w of workers; track w.workerId) {
+          <li><strong>{{ w.fullName }}</strong><span>{{ w.title }} · {{ w.department }}</span></li>
+        }
+      </ul>
+    </section>
+
+    <section class="panel grow">
+      <h2>Conversation</h2>
+      @if (!ticket) {
+        <p class="empty">Open a ticket to chat with the support agent.</p>
+      } @else {
+        <p class="meta">{{ ticket.workerName || 'Guest' }} · {{ statusLabel(ticket.status) }}</p>
+        <div class="thread">
+          @for (t of ticket.turns; track $index) {
+            <article [class]="t.role"><b>{{ t.role }}</b><p>{{ t.content }}</p>
+              @if (t.citations?.length) { <small>{{ t.citations.join(' · ') }}</small> }
+            </article>
+          }
+        </div>
+        <label>Message <textarea rows="3" [(ngModel)]="message"></textarea></label>
+        <div class="row">
+          <button class="btn" (click)="ask()" [disabled]="busy()">Send</button>
+          <button class="btn ghost" (click)="escalate()" [disabled]="busy()">Escalate ($25 test)</button>
+          <button class="btn ghost" (click)="confirmPay()" [disabled]="busy() || !(ticket.status === 'WaitingPayment' || ticket.status === 1)">Confirm payment</button>
+        </div>
+      }
+    </section>
+  </main>
+</div>
